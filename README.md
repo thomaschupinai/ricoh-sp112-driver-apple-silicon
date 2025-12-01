@@ -1,6 +1,6 @@
 # Ricoh SP112 Driver for macOS Apple Silicon
 
-A working CUPS driver for Ricoh SP110/SP112 printers on macOS with Apple Silicon (M1/M2/M3).
+A working CUPS driver for Ricoh SP110/SP112 printers on macOS with Apple Silicon (M1/M2/M3...).
 
 ## Supported Printers
 
