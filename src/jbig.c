@@ -24,8 +24,9 @@
 
 /* This file is largely based on source code from jbigkit, by Markus Kuhn. */
 
-static void jbg_out(unsigned char *jbgenc, size_t len, struct gurich_jbg_st *jbg)
+static void jbg_out(unsigned char *jbgenc, size_t len, void *jbg_ptr)
 {
+	struct gurich_jbg_st *jbg = (struct gurich_jbg_st *)jbg_ptr;
 	size_t i, c;
 
 	jbg->jbig = realloc(jbg->jbig, (jbg->jbiglen+len));

@@ -1,0 +1,23 @@
+# Build artifacts
+bin/
+*.o
+*.a
+
+# Backup files
+*.bak
+*.orig
+
+# macOS
+.DS_Store
+._*
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.log
+
+# Debug files
+*.bin

@@ -1,52 +1,63 @@
 ##
-##				Gurich
-##	**	Ricoh SP110 series driver **
-##
-##	Copyright (C) 2016, 2017 Gustaf Haglund <kontakt@ghaglund.se>
-##
-##	This program is free software: you can redistribute it and/or modify
-##	it under the terms of the GNU General Public License as published by
-##	the Free Software Foundation, either version 3 of the License, or
-##	(at your option) any later version.
-##
-##	This program is distributed in the hope that it will be useful,
-##	but WITHOUT ANY WARRANTY; without even the implied warranty of
-##	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-##	GNU General Public License for more details.
-##
-##	You should have received a copy of the GNU General Public License
-##	along with this program.  If not, see <http://www.gnu.org/licenses/>.
+##                              Gurich - macOS ARM Version
+##      **      Ricoh SP110 series driver **
 ##
 
-DEBUG = -D_DEBUG -D_NO_USB -g3 -ggdb -fvar-tracking
-CC = gcc -Wall -pedantic -std=gnu99 -I/usr/local/include
-LIBS = $(shell pkg-config --cflags libusb-1.0)
-FINAL_LIBS=$(shell pkg-config --libs libusb-1.0) -ljbig -lcups
+# Compilateur pour macOS ARM
+CC = clang
+CFLAGS = -Wall -pedantic -std=gnu99 -arch arm64
+CFLAGS += -I/opt/homebrew/opt/cups/include
+CFLAGS += -I/opt/homebrew/include
+CFLAGS += -I/opt/homebrew/opt/libusb/include/libusb-1.0
+CFLAGS += -Isrc
+
+# Bibliothèques
+# Bibliothèques
+# Use static linking for libusb and libjbig to avoid sandbox issues
+# Use system libcups (dynamic) as it is allowed in sandbox
+LDFLAGS = 
+LIBS = /opt/homebrew/lib/libusb-1.0.a /opt/homebrew/lib/libjbig.a -lcups -framework CoreFoundation -framework IOKit -framework Security
 
 BIN = bin/gurich
 BIN_CBACKEND = bin/gurich_cbackend
+FILTER = bin/pstoricohddst-gdi
 
-CFLAGS = -Isrc -Ilibjbig -Llibjbig $(LIBS)
+# Fichiers objets (basés sur les fichiers réels dans src/)
+OBJS = src/basic.o src/gurich.o src/jbig.o src/misc.o src/prnt.o \
+       src/prntcommon.o src/prntother.o src/shworkaround.o
 
-CBACKEND_DEPEND = src/prntother.o src/basic.o src/prntcommon.o
+CBACKEND_OBJS = src/cbackend/cbackend.o src/prntother.o src/basic.o src/prntcommon.o
 
-all: $(patsubst src/%.c, src/%.o,$(wildcard src/*.c)) $(patsubst src/cbackend/%.c, src/cbackend/%.o,$(wildcard src/cbackend/*.c))
-	$(CC) $(CFLAGS) -o $(BIN) src/*.o  $(FINAL_LIBS)
-	$(CC) $(CFLAGS) -o $(BIN_CBACKEND) $(CBACKEND_DEPEND) src/cbackend/*.o $(FINAL_LIBS)
+all: setup $(BIN) $(BIN_CBACKEND) $(FILTER)
 
-debug:
-	CFLAGS="-Isrc $(LIBS) $(DEBUG)" make
+setup:
+	mkdir -p bin
 
-dev:
-	rm src/*.o
-	rm src/cbackend/*.o
+$(BIN): $(OBJS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LIBS)
 
-cups: dev all
-	sudo cp $(BIN) /usr/lib/cups/filter/
-	sudo cp $(BIN_CBACKEND) /usr/lib/cups/backend/gurich
+$(BIN_CBACKEND): $(CBACKEND_OBJS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LIBS)
+
+$(FILTER): $(BIN)
+	cp $(BIN) $(FILTER)
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+install: all
+	sudo mkdir -p /usr/local/libexec/cups/filter
+	sudo mkdir -p /usr/local/libexec/cups/backend
+	sudo mkdir -p /Library/Printers/PPDs/Contents/Resources
+	sudo cp $(BIN) /usr/local/bin/
+	sudo cp $(FILTER) /usr/local/libexec/cups/filter/
+	sudo cp $(BIN_CBACKEND) /usr/local/libexec/cups/backend/gurich
+	sudo chmod 755 /usr/local/libexec/cups/filter/pstoricohddst-gdi
+	sudo chmod 755 /usr/local/libexec/cups/backend/gurich
+	sudo cp ppd/rsp112.ppd /Library/Printers/PPDs/Contents/Resources/
 
 clean:
-	rm src/*.o
-	rm src/cbackend/*.o
-	rm $(BIN)
-	rm $(BIN_CBACKEND)
+	rm -f src/*.o src/cbackend/*.o
+	rm -f $(BIN) $(BIN_CBACKEND) $(FILTER)
+
+.PHONY: all setup install clean

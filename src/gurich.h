@@ -45,7 +45,7 @@
 #include <prnt.h>
 
 #ifndef GURICH_TEMP_DIR
-	#define GURICH_TEMP_DIR "/tmp/gurich/"
+	#define GURICH_TEMP_DIR "/private/var/spool/cups/tmp/"
 #endif
 
 #ifndef GURICH_TEMP_DIR_PERMISSION
@@ -114,7 +114,7 @@ void gurich_workaround_pbmgen
 (
 	struct gurich_usb * g,
 	const char * res,
-	char * papertype,
+	const char * papertype,
 	const char * psfile
 );
 
@@ -136,9 +136,9 @@ void gurich_prnt
 	struct gurich_usb * g,
 	const char * username,
 	const char * res,
-	char * psfile,
+	const char * psfile,
 	const char * copies,
-	char * papertype,
+	const char * papertype,
 	bool cupsfilter
 );
 
